@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isValidLetterId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidReplyId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'allisonic19@gmail.com';
+    }
+
+    function isValidReply(data, letterId) {
+      return data.letterId is string
+        && data.letterId == letterId
+        && data.letterId.size() >= 8
+        && data.letterId.size() <= 64
+        && data.letterId.matches('^[a-zA-Z0-9_-]+$')
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 80
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1500
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Private reply drop-box per letter
+    match /letters/{letterId}/replies/{replyId} {
+      allow get: if isOwnerAdmin() && isValidLetterId(letterId) && isValidReplyId(replyId);
+
+      allow list: if isOwnerAdmin() && resource.data.letterId == letterId;
+
+      allow create: if isValidLetterId(letterId)
+        && isValidReplyId(replyId)
+        && incoming().keys().hasAll(['letterId', 'senderName', 'message', 'isRead', 'createdAt'])
+        && incoming().keys().hasOnly(['letterId', 'senderName', 'message', 'isRead', 'createdAt'])
+        && isValidReply(incoming(), letterId)
+        && incoming().isRead == false
+        && incoming().createdAt == request.time;
+
+      allow update: if isOwnerAdmin()
+        && isValidLetterId(letterId)
+        && isValidReplyId(replyId)
+        && isValidReply(incoming(), letterId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+        && incoming().letterId == existing().letterId
+        && incoming().senderName == existing().senderName
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isOwnerAdmin() && isValidLetterId(letterId) && isValidReplyId(replyId);
+    }
+  }
+}

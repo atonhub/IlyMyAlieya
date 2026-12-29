@@ -1,0 +1,6 @@
+{
+  "name": "Little Notes — Happy Monthsary",
+  "description": "A romantic, cursive, storybook-style monthsary love letter you can customize and share as a link.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

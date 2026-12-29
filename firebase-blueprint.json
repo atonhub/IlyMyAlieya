@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "Reply": {
+      "title": "Reply",
+      "description": "A private reply or comment sent by the letter recipient to the letter owner.",
+      "type": "object",
+      "properties": {
+        "letterId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Identifier linking the reply to a specific letter thread."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the person replying (e.g. Alieya)."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "The heartfelt reply message text."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Whether the letter owner has read this reply."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the reply was created."
+        }
+      },
+      "required": ["letterId", "senderName", "message", "isRead", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/letters/{letterId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/Reply" },
+      "description": "Private drop-box replies for a specific love letter. Anyone with the letter link can submit a validated reply; only the verified letter owner can read, mark read, or delete replies."
+    }
+  }
+}
